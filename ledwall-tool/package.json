@@ -1,17 +1,23 @@
 {
   "name": "ledwall-tool",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Read-only NovaStar VX Pro control app (unverified on hardware)",
+  "main": "app/main.mjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test 'test/*.test.mjs'",
+    "probe": "node src/probe.mjs",
+    "start": "electron ."
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "@novastar/codec": "^2.2.3",
     "@novastar/net": "^2.2.3",
     "@novastar/screen": "^2.5.2"
+  },
+  "type": "module",
+  "devDependencies": {
+    "electron": "^45.6.1"
   }
 }

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>LED Wall Tool</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><h1>LED Wall Tool</h1><span id="mode" class="badge"></span>
+  <span class="badge ro">READ-ONLY</span></header>
+<main>
+  <section class="panel"><h2>Devices</h2>
+    <button id="scan">Scan network</button>
+    <div class="row"><input id="manual" placeholder="or enter IP, e.g. 192.168.0.10"><button id="connect">Connect</button></div>
+    <ul id="found"></ul><p id="msg" role="status"></p></section>
+  <section class="panel" id="status" hidden><h2>Status <button id="refresh">Refresh</button></h2>
+    <dl id="kv"></dl>
+    <h3>Screens</h3><table id="screens"></table>
+    <p class="note">Values come from reverse-engineered protocol code and are unverified on VX Pro hardware.</p></section>
+</main>
+<script src="renderer.js"></script>
+</body></html>

@@ -12,7 +12,7 @@ Goal: a simpler, less finicky replacement for NovaLCT for NovaStar VX400/600/100
 - Companion H-series module: UDP 6000.
 
 ## Phases
-0. Probe (this commit): discovery + open session, no writes. You run it, paste output.
+0. Probe: DONE (src/probe.mjs). Driver layer, mock, read-only driver, Electron UI: DONE, hardware-unverified.
 1. Capture: Wireshark of NovaLCT talking to your VX Pro (sarakusha ships `wireshark/novastar.lua`). Settles port/protocol questions.
 2. Read-only app: device list, status, brightness, input, layout.
 3. Safe writes: dry-run diff, confirm, config backup first. Brightness, input, presets.
