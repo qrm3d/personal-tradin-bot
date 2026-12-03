@@ -4,7 +4,8 @@
 <title>LED Wall Tool</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><h1>LED Wall Tool</h1><span id="mode" class="badge"></span>
-  <span class="badge ro">READ-ONLY</span></header>
+  <span class="badge ro" id="wmode">WRITES OFF</span></header>
+<div id="keepbar" role="alert" hidden><span id="keeptext"></span> <button id="keepbtn">Keep changes</button> <button id="revertnow">Revert now</button></div>
 <main>
   <section class="panel"><h2>Devices</h2>
     <button id="scan">Scan network</button>
@@ -14,6 +15,30 @@
     <dl id="kv"></dl>
     <h3>Screens</h3><table id="screens"></table>
     <p class="note">Values come from reverse-engineered protocol code and are unverified on VX Pro hardware.</p></section>
+  <section class="panel wide" id="controls" hidden><h2>Controls</h2>
+    <p id="gate" class="note"></p>
+    <div class="grid">
+      <label>Brightness % <input id="bri" type="number" min="0" max="100" step="1"></label>
+      <label>Gamma <input id="gam" type="number" min="1" max="4" step="0.1"></label>
+      <label>Test pattern <select id="pat"><option value="">(no change)</option>
+        <option value="2">Red</option><option value="3">Green</option><option value="4">Blue</option><option value="5">White</option>
+        <option value="6">Horizontal lines</option><option value="7">Vertical lines</option><option value="8">Diagonal lines</option><option value="9">Gray ramp</option></select></label>
+    </div>
+    <div class="row"><button id="preview">Preview change</button><button id="apply" disabled>Apply to wall…</button></div>
+    <pre id="plan" aria-live="polite"></pre>
+    <h3>Presets</h3><div class="row"><input id="pname" placeholder="Preset name"><button id="psave">Save current fields as preset</button></div>
+    <ul id="presets"></ul>
+    <h3>Undo</h3><div class="row"><select id="backups"></select><button id="revert">Restore selected backup…</button></div>
+  </section>
+  <section class="panel wide"><h2>Safety &amp; support</h2>
+    <label class="chk"><input id="exp" type="checkbox"> Enable experimental writes</label>
+    <div class="row"><input id="phrase" placeholder='Type ENABLE WRITES to turn on'></div>
+    <div class="grid"><label>Brightness ceiling % <input id="sCeil" type="number" min="1" max="100"></label>
+      <label>Max raise per step (points) <input id="sRaise" type="number" min="5" max="50"></label>
+      <label>Keep-or-revert timer (s, 0=off) <input id="sKeep" type="number" min="0" max="120"></label></div>
+    <div class="row"><button id="sSave">Save safety settings</button></div>
+    <button id="diag">Export diagnostics file</button>
+    <p class="note">Writes are off by default. Every write makes a backup first, then reads the value back. No firmware or screen-layout writes exist in this build.</p></section>
 </main>
 <script src="renderer.js"></script>
 </body></html>

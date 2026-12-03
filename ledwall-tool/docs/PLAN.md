@@ -4,7 +4,7 @@ Goal: a simpler, less finicky replacement for NovaLCT for NovaStar VX400/600/100
 
 ## Foundation
 - `sarakusha/novastar` (MIT, reverse-engineered): `@novastar/net`, `@novastar/codec`, `@novastar/screen`. Keep its copyright notice.
-- Not stated by that project: VX Pro / H-series support or tested hardware. Treat compatibility as UNVERIFIED until the probe runs on your gear.
+- Its device table names VX400/VX600/VX1000/H9 (read from the code), but nothing about the Pro variants and no tested-hardware list. Compatibility is UNVERIFIED until hwcheck runs on your gear.
 
 ## Known references (conflicting, to be verified with Wireshark)
 - TCP 5200: register protocol (sarakusha, Companion module). UDP 3800: legacy discovery.
@@ -23,3 +23,6 @@ Goal: a simpler, less finicky replacement for NovaLCT for NovaStar VX400/600/100
 - Download the VX Pro control protocol PDF from NovaStar and put it in docs/ (or allow manuals.plus for this session).
 - Run: `npm i && node src/probe.mjs [ip]` on a machine on the same LAN, paste output.
 - Decide: create a separate repo (I'm scoped to personal-tradin-bot; this folder is staging).
+
+## Status (updated)
+Done off-site: guarded writes (brightness, gamma, test pattern), presets, backups/undo, keep-or-revert, ceiling/ramp, diagnostics export, protocol-level simulator, staged hwcheck, packaging config + CI. See docs/WAREHOUSE.md. Not done: receiving-card config, calibration, layout editing (need captures; layout/firmware writes deliberately excluded).

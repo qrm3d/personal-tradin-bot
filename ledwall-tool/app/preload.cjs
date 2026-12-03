@@ -1,8 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('api', {
-  discover: () => ipcRenderer.invoke('discover'),
-  open: (addr) => ipcRenderer.invoke('open', addr),
-  refresh: () => ipcRenderer.invoke('refresh'),
-  close: () => ipcRenderer.invoke('close'),
-  info: () => ipcRenderer.invoke('info'),
-});
+const inv = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+contextBridge.exposeInMainWorld('api', Object.fromEntries(
+  ['info', 'discover', 'open', 'refresh', 'close', 'plan', 'apply', 'backups', 'revert', 'setExperimental', 'presets', 'presetSave', 'presetRemove', 'diagnostics', 'pending', 'keep', 'safetyGet', 'safetySet'].map((c) => [c, inv(c)])));
+contextBridge.exposeInMainWorld('events', { onAutoReverted: (cb) => ipcRenderer.on('auto-reverted', (_e, r) => cb(r)) });

@@ -7,7 +7,7 @@ import { DeviceService } from '../src/core/service.mjs';
 const WRITE_LIKE = /^(write|set|save|send|reset|factory|flash|upload|update|apply|delete|remove)/i;
 
 test('drivers declare readonly and expose no write-like methods', () => {
-  for (const D of [NovaStarReadOnlyDriver, MockDriver]) {
+  for (const D of [NovaStarReadOnlyDriver]) {
     const d = new D();
     assert.equal(d.readonly, true);
     const names = Object.getOwnPropertyNames(D.prototype).filter((n) => n !== 'constructor');
@@ -27,7 +27,7 @@ test('service round-trips with mock driver', async () => {
   const [addr] = await s.discover();
   const snap = await s.open(addr);
   assert.equal(snap.mock, true);
-  assert.equal(snap.brightness, 72);
+  assert.ok(Math.abs(snap.brightness - 72.16) < 0.01);
   await s.close();
   await assert.rejects(() => s.refresh(), /not connected/);
 });

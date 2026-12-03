@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const msg = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
 const val = (v) => (v && typeof v === 'object' && 'error' in v) ? `unavailable (${v.error})` : (v ?? 'n/a');
 
-function render(s) {
+let render = function (s) {
   $('status').hidden = false;
   const rows = [['Address', s.address], ['Brightness', val(s.brightness)], ['Gamma', val(s.gamma)],
     ['Display mode', val(s.displayMode)], ['Devices', s.devices.map((d) => d.model || `#${d.index}`).join(', ') || 'none']];
@@ -17,7 +17,7 @@ function render(s) {
     for (const x of [sc.index, sc.width ?? '?', sc.height ?? '?']) { const td = document.createElement('td'); td.textContent = x; tr.append(td); }
     $('screens').append(tr);
   }
-}
+};
 async function call(p) { const r = await p; if (!r.ok) { msg(r.error, true); return null; } return r.data; }
 async function connect(addr) {
   msg(`Connecting to ${addr}…`);
@@ -31,3 +31,77 @@ $('scan').onclick = async () => {
 $('connect').onclick = () => { const a = $('manual').value.trim(); if (a) connect(a); };
 $('refresh').onclick = async () => { const s = await call(window.api.refresh()); if (s) render(s); };
 window.api.info().then((i) => { $('mode').textContent = i.mock ? 'MOCK DATA' : 'LIVE'; });
+
+// ---- controls, presets, backups, safety ----
+let writesOn = false, planned = null;
+const num = (id) => { const v = $(id).value; return v === '' ? undefined : Number(v); };
+function readChange() {
+  const c = {}; const b = num('bri'), g = num('gam'), p = num('pat');
+  if (b !== undefined) c.brightness = b; if (g !== undefined) c.gamma = g; if (p !== undefined) c.displayMode = p; return c;
+}
+function setGate(on) {
+  writesOn = on; $('exp').checked = on;
+  $('gate').textContent = on ? 'Experimental writes ENABLED. Preview, then confirm in the dialog.' : 'Writes are OFF. You can preview changes but not apply them. Turn them on under Safety & support.';
+  $('gate').className = on ? 'warn' : 'note'; $('apply').disabled = !(on && planned);
+  $('wmode').textContent = on ? 'WRITES ON' : 'WRITES OFF'; $('wmode').className = on ? 'badge warnb' : 'badge ro';
+}
+const old = render;
+render = function (s) { // show controls and prefill from current values
+  old(s); $('controls').hidden = false;
+  if (typeof s.brightness === 'number') $('bri').value = s.brightness; if (typeof s.gamma === 'number') $('gam').value = s.gamma;
+  loadPresets(); loadBackups();
+};
+$('preview').onclick = async () => {
+  const change = readChange(); planned = null; $('apply').disabled = true;
+  const p = await call(window.api.plan(change)); if (!p) return;
+  const lines = p.diff.map((d) => `${d.field}: ${d.from ?? '?'} -> ${d.to}`);
+  $('plan').textContent = (p.ok ? lines.join('\n') : '') + (p.errors.length ? '\nERROR: ' + p.errors.join('; ') : '') + (p.warnings.length ? '\nWARNING: ' + p.warnings.join(' ') : '');
+  if (p.ok) { planned = change; $('apply').disabled = !writesOn; }
+};
+$('apply').onclick = async () => {
+  if (!planned) return; const r = await call(window.api.apply(planned)); if (!r) return;
+  if (r.cancelled) { msg('Cancelled. Nothing was sent.'); return; }
+  msg(`${r.note} Backup ${r.backup}.`, !r.verified); planned = null; $('apply').disabled = true;
+  const s = await call(window.api.refresh()); if (s) render(s);
+};
+async function loadPresets() {
+  const l = await call(window.api.presets()) || [];
+  $('presets').replaceChildren(...l.map((p) => { const li = document.createElement('li'); li.className = 'p';
+    const use = document.createElement('button'); use.textContent = `${p.name} (${Object.entries(p.change).map(([k, v]) => k + '=' + v).join(', ')})`;
+    use.onclick = () => { $('bri').value = p.change.brightness ?? ''; $('gam').value = p.change.gamma ?? ''; $('pat').value = p.change.displayMode ?? ''; $('preview').click(); };
+    const del = document.createElement('button'); del.textContent = 'Delete'; del.onclick = async () => { await call(window.api.presetRemove(p.name)); loadPresets(); };
+    li.append(use, del); return li; }));
+}
+$('psave').onclick = async () => { const c = readChange(); delete c.displayMode; if (await call(window.api.presetSave($('pname').value, c))) { msg('Preset saved.'); loadPresets(); } };
+async function loadBackups() {
+  const l = await call(window.api.backups()) || [];
+  $('backups').replaceChildren(...l.map((id) => { const o = document.createElement('option'); o.value = id; o.textContent = id; return o; }));
+}
+$('revert').onclick = async () => { const id = $('backups').value; if (!id) return msg('No backup selected.', true);
+  const r = await call(window.api.revert(id)); if (r && !r.cancelled) { msg('Restored.'); const s = await call(window.api.refresh()); if (s) render(s); } };
+$('exp').onchange = async () => {
+  const on = $('exp').checked; const r = await call(window.api.setExperimental(on, $('phrase').value));
+  const info = await window.api.info(); setGate(info.experimentalWrites); if (r) msg(info.experimentalWrites ? 'Writes enabled.' : 'Writes disabled.');
+};
+$('diag').onclick = async () => { const r = await call(window.api.diagnostics()); if (r && r.path) msg('Saved ' + r.path); };
+window.api.info().then((i) => setGate(i.experimentalWrites));
+
+// ---- keep-or-revert banner, safety settings, config notice ----
+let keepTimer = null, lastBackup = null;
+async function pollPending() {
+  const r = await window.api.pending(); const p = r.ok ? r.data : null;
+  if (!p) { $('keepbar').hidden = true; clearInterval(keepTimer); keepTimer = null; return; }
+  lastBackup = p.backup; $('keepbar').hidden = false;
+  $('keeptext').textContent = `Keep these changes? Reverting automatically in ${Math.max(0, Math.ceil((p.expiresAt - Date.now()) / 1000))}s`;
+}
+function watchPending() { pollPending(); if (!keepTimer) keepTimer = setInterval(pollPending, 500); }
+$('keepbtn').onclick = async () => { await call(window.api.keep()); pollPending(); msg('Changes kept.'); };
+$('revertnow').onclick = async () => { if (lastBackup) { await call(window.api.revert(lastBackup)); pollPending(); const s = await call(window.api.refresh()); if (s) render(s); } };
+window.events?.onAutoReverted(async (r) => { pollPending(); msg(r.ok ? 'No confirmation: reverted automatically.' : 'AUTO-REVERT FAILED: ' + r.error, !r.ok); const s = await call(window.api.refresh()); if (s) render(s); });
+const origApply = $('apply').onclick;
+$('apply').onclick = async () => { await origApply(); watchPending(); };
+async function loadSafety() { const s = await call(window.api.safetyGet()); if (!s) return; $('sCeil').value = s.brightnessCeiling; $('sRaise').value = s.maxRaise; $('sKeep').value = s.keepSeconds; }
+$('sSave').onclick = async () => { const v = await call(window.api.safetySet({ brightnessCeiling: $('sCeil').value, maxRaise: $('sRaise').value, keepSeconds: $('sKeep').value })); if (v) { msg('Safety settings saved.'); loadSafety(); } };
+loadSafety();
+const render2 = render;
+render = function (s) { render2(s); if (s.configError) { msg(`Connected, but this device has no valid screen layout (${s.configError}). Controls need a configured screen.`, true); } };

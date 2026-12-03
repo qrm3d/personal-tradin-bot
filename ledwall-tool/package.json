@@ -1,15 +1,19 @@
 {
   "name": "ledwall-tool",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Read-only NovaStar VX Pro control app (unverified on hardware)",
   "main": "app/main.mjs",
   "scripts": {
-    "test": "node --test 'test/*.test.mjs'",
+    "test": "node --test",
     "probe": "node src/probe.mjs",
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder",
+    "test:ui": "node tools/ui-smoke.cjs",
+    "sim": "node tools/sim-server.mjs",
+    "hwcheck": "node tools/hwcheck.mjs"
   },
   "keywords": [],
-  "author": "",
+  "author": "LED Wall Tool contributors",
   "license": "MIT",
   "dependencies": {
     "@novastar/codec": "^2.2.3",
@@ -18,6 +22,42 @@
   },
   "type": "module",
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.ledwalltool",
+    "productName": "LED Wall Tool",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "files": [
+      "app/**",
+      "src/**",
+      "package.json",
+      "NOTICE",
+      "node_modules/**/*",
+      "!**/*.map",
+      "!node_modules/electron/**",
+      "!node_modules/electron-builder/**"
+    ]
   }
 }
