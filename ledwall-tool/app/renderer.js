@@ -10,11 +10,11 @@ let render = function (s) {
     const dt = document.createElement('dt'); dt.textContent = k;
     const dd = document.createElement('dd'); dd.textContent = String(v); return [dt, dd];
   }));
-  const head = '<tr><th>#</th><th>Width</th><th>Height</th></tr>';
+  const head = '<tr><th>#</th><th>Cabinets (cols x rows)</th><th>Pixels per cabinet</th></tr>';
   $('screens').innerHTML = head;
   for (const sc of s.screens) {
     const tr = document.createElement('tr');
-    for (const x of [sc.index, sc.width ?? '?', sc.height ?? '?']) { const td = document.createElement('td'); td.textContent = x; tr.append(td); }
+    for (const x of [sc.index, `${sc.ScanBdCols ?? '?'} x ${sc.ScanBdRows ?? '?'}`, `${sc.PixelColsInScanBd ?? '?'} x ${sc.PixelRowsInScanBd ?? '?'}`]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); }
     $('screens').append(tr);
   }
 };

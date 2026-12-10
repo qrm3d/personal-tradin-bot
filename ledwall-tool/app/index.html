@@ -3,9 +3,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
 <title>LED Wall Tool</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><h1>LED Wall Tool</h1><span id="mode" class="badge"></span>
+<header><h1>LED Wall Tool</h1><nav class="tabs"><button id="tab-plan" class="tab">Plan</button><button id="tab-control" class="tab on">Control</button></nav><span id="mode" class="badge"></span>
   <span class="badge ro" id="wmode">WRITES OFF</span></header>
 <div id="keepbar" role="alert" hidden><span id="keeptext"></span> <button id="keepbtn">Keep changes</button> <button id="revertnow">Revert now</button></div>
+<div id="view-control">
 <main>
   <section class="panel"><h2>Devices</h2>
     <button id="scan">Scan network</button>
@@ -40,5 +41,11 @@
     <button id="diag">Export diagnostics file</button>
     <p class="note">Writes are off by default. Every write makes a backup first, then reads the value back. No firmware or screen-layout writes exist in this build.</p></section>
 </main>
+</div>
+<div id="view-plan" hidden>
+  <div class="bar"><button id="p-new">New</button><button id="p-open">Open .ledwall…</button><button id="p-save">Save as…</button><button id="p-csv-data">Export data cable CSV</button><button id="p-csv-power">Export power CSV</button><span id="p-msg" class="note" role="status"></span></div>
+  <div id="plan-root" class="plan-grid"></div>
+</div>
 <script src="renderer.js"></script>
+<script src="plan.js"></script>
 </body></html>

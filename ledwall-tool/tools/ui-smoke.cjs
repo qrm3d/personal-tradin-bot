@@ -7,6 +7,7 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
   const { DeviceService } = await import('../src/core/service.mjs');
   const { WriteService } = await import('../src/core/write-service.mjs');
   const { Settings, Presets } = await import('../src/core/stores.mjs');
+  const plan = await import('../src/planner/service.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lwt-ui-'));
   const driver = new MockDriver({ writable: true }); const svc = new DeviceService(driver);
   const settings = await new Settings(dir).load(); const presets = new Presets(dir);
@@ -21,10 +22,12 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
     __backups: () => wrap(() => writes.listBackups()), __revert: (id) => wrap(() => writes.revert(id)),
     __setExp: (on, ph) => wrap(async () => { if (on && ph !== 'ENABLE WRITES') throw new Error('Type ENABLE WRITES exactly to turn this on.'); return settings.set({ experimentalWrites: !!on }); }),
     __pending: async () => ({ ok: true, data: writes.pending() }), __keep: () => wrap(() => writes.keep()), __sget: () => wrap(async () => { const { brightnessCeiling, maxRaise, keepSeconds } = { ...{ brightnessCeiling: 100, maxRaise: 25, keepSeconds: 20 }, ...settings.get() }; return { brightnessCeiling, maxRaise, keepSeconds }; }), __sset: (v) => wrap(() => settings.set({ brightnessCeiling: +v.brightnessCeiling, maxRaise: +v.maxRaise, keepSeconds: +v.keepSeconds })),
+    __pnew: () => wrap(() => plan.starterProject()), __pcat: () => wrap(() => plan.catalogInfo()), __pan: (p) => wrap(() => plan.runPlan(p)),
+    __pcmp: (p, id) => wrap(async () => plan.planVsLive(p, id, await svc.refresh())), __pnop: async () => ({ ok: true, data: { cancelled: true } }),
     __presets: () => wrap(() => presets.list()), __pSave: (n, c) => wrap(() => presets.save(n, c)), __pRm: (n) => wrap(() => presets.remove(n)),
   };
   for (const [k, f] of Object.entries(exp)) await p.exposeFunction(k, f);
-  await p.addInitScript(() => { window.api = { info: __info, discover: __discover, open: __open, refresh: __refresh, close: async () => ({ ok: true }), plan: __plan, apply: __apply, backups: __backups, revert: __revert, setExperimental: __setExp, presets: __presets, presetSave: __pSave, presetRemove: __pRm, pending: __pending, keep: __keep, safetyGet: __sget, safetySet: __sset, diagnostics: async () => ({ ok: true, data: { cancelled: true } }) }; });
+  await p.addInitScript(() => { window.api = { info: __info, discover: __discover, open: __open, refresh: __refresh, close: async () => ({ ok: true }), plan: __plan, apply: __apply, backups: __backups, revert: __revert, setExperimental: __setExp, presets: __presets, presetSave: __pSave, presetRemove: __pRm, 'plan:new': __pnew, 'plan:catalog': __pcat, 'plan:analyze': __pan, 'plan:compare': __pcmp, 'plan:open': __pnop, 'plan:save': __pnop, 'plan:csv': __pnop, pending: __pending, keep: __keep, safetyGet: __sget, safetySet: __sset, diagnostics: async () => ({ ok: true, data: { cancelled: true } }) }; });
   await p.goto('file://' + path.resolve(__dirname, '../app/index.html'));
   const checks = {};
   await p.click('#scan'); await p.waitForSelector('#found button'); await p.click('#found button'); await p.waitForSelector('#controls:not([hidden])');
@@ -46,6 +49,23 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
   await p.click('#revert'); await p.waitForFunction(() => /Restored/.test(document.getElementById('msg').textContent));
   checks.reverted = driver.state.brightness === 72.16;
   await p.screenshot({ path: path.resolve(__dirname, '../docs/ui-mock.png'), fullPage: true });
+  // ---- Plan tab ----
+  await p.click('#tab-plan'); await p.waitForSelector('#results .iss');
+  checks.planStartsWithErrors = /Panel pixel size is missing/.test(await p.textContent('#results'));
+  const inputs = async (label) => p.locator('#plan-root label', { hasText: label });
+  await p.locator('#plan-root label:has-text("px W") input').first().fill('168'); await p.locator('#plan-root label:has-text("px H") input').first().fill('168');
+  await p.locator('#plan-root label:has-text("Max W") input').first().fill('135'); await p.locator('#plan-root label:has-text("Avg W") input').first().fill('45');
+  await p.locator('#plan-root label:has-text("Columns") input').first().fill('10'); await p.locator('#plan-root label:has-text("Rows") input').first().fill('6');
+  await p.locator('#plan-root label:has-text("Processor") select').nth(1).selectOption({ label: 'NovaStar VX400 Pro' }).catch(() => {});
+  await p.waitForFunction(() => /No errors|error\(s\)/.test(document.getElementById('results').textContent) && /Port\s*Panels/.test(document.getElementById('results').textContent));
+  const resText = await p.textContent('#results');
+  checks.planNoErrors = /No errors/.test(resText);
+  checks.planPorts = /3 of \d+ ports used/.test(resText) && /86\.8/.test(resText);
+  checks.planMapShown = (await p.locator('#results svg rect').count()) >= 60;
+  checks.planUnverifiedShown = /Unverified catalog figures/.test(resText);
+  await p.click('button:has-text("Compare to live wall")'); await p.waitForSelector('#compare .iss');
+  checks.planCompare = /columns|rows|pixels per cabinet|ports used/.test(await p.textContent('#compare')) && !/undefined/.test(await p.textContent('#compare'));
+  await p.screenshot({ path: path.resolve(__dirname, '../docs/ui-plan.png'), fullPage: true });
   const ok = Object.values(checks).every(Boolean) && !errors.length;
   console.log(ok ? 'UI smoke PASS' : 'UI smoke FAIL', checks, errors);
   await b.close(); process.exit(ok ? 0 : 1);

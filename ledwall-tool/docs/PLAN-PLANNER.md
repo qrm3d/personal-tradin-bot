@@ -1,4 +1,4 @@
-# Plan + control: integration plan (draft for review, nothing built yet)
+# Plan + control: integration plan (phases 1-3 built; see Status at the end)
 
 Goal: one tool that plans a wall (data, power, capacity checks) AND controls/verifies it on the real processor.
 
@@ -27,3 +27,12 @@ Plan vs actual. The plan knows cabinet grid, pixels per cabinet, cabinets per po
 
 ## Warehouse additions
 - Export a .scr and .ncp from NovaLCT for one simple known layout (e.g. 4x3 cabinets) and include the cabinet model/pixel size used.
+
+## Status (2026-12-10)
+Built: phase 1 (planner core) and phase 2 (Plan tab, CSV exports, SVG data map) and phase 3 (plan vs live, read-only). 49 tests.
+Decisions taken without an answer from the user (revisit if wrong): own cross-platform planner that also opens .ledwall files; scope = data map +
+capacity checks, power + circuit checks, plan vs live, CSV exports.
+Verification: VX Pro port counts (4/6/10/20) and total pixels (2.6/3.9/6.5/13M) corroborated by distributor listings; 650,000 px/port is derived;
+max input and 10-bit halving are unverified. Reference-app parity was NOT measured beyond one agreement test (its Novastar Simple Wall demo has zero
+errors here too); routing is verified by invariants (3000 random walls) and hand-checked cases, and center-out is an interpretation.
+Not done: split walls, fer/3-phase/socapex, fiber/CVT10, H5/other processors, PDF drawing sets, labels, 3D, comp/mask, NovaLCT export/push.

@@ -1,2 +1,7 @@
 This project depends on @novastar/* packages from https://github.com/sarakusha/novastar
 MIT License, Copyright (c) 2019 Andrei Sarakeev. Their license text ships in node_modules/@novastar/*/LICENSE.
+
+The planner (src/planner) is a clean-room reimplementation of algorithms DOCUMENTED by https://github.com/samandrsn/ledwalltool
+(MIT License, Copyright (c) 2026 Sam Anderson): wiring presets, chunking, capacity and circuit formulas. Its .ledwall project format is read
+and written for interoperability. test/fixtures/*.ledwall are unmodified samples from that repository. That project's DISCLAIMER applies in spirit:
+this is a planning aid; verify power, rigging and data with qualified people before a show.

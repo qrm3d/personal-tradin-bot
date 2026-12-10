@@ -13,7 +13,8 @@ export class MockDriver {
       address: this.connected,
       mock: true,
       devices: [{ index: 0, model: 'MOCK VX600 Pro', firmware: 'n/a' }],
-      screens: [{ index: 0, width: 1920, height: 1080, cabinets: 120 }],
+      screens: [{ index: 0, Type: 0, PixelColsInScanBd: 128, PixelRowsInScanBd: 128, ScanBdCols: 4, ScanBdRows: 3, PortCols: 1, PortRows: 2, SenderIndex: 0, X: 0, Y: 0,
+      PortScanBdInfoList: [{ PortIndex: 0, ConnectType: 0, ScanBdBegColNo: 0, ScanBdEndColNo: 4, ScanBdBegRowNo: 0, ScanBdEndRowNo: 2 }, { PortIndex: 1, ConnectType: 0, ScanBdBegColNo: 0, ScanBdEndColNo: 4, ScanBdBegRowNo: 2, ScanBdEndRowNo: 3 }] }],
       ...this.state,
       hwStatus: [{ card: 0, temperatureC: 41.5, voltageV: 5.0 }],
     };

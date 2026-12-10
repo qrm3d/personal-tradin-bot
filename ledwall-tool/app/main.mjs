@@ -7,6 +7,7 @@ import { MockDriver } from '../src/core/mock-driver.mjs';
 import { NovaStarWriteDriver } from '../src/core/novastar-write-driver.mjs';
 import { WriteService } from '../src/core/write-service.mjs';
 import { Settings, Presets, buildDiagnostics } from '../src/core/stores.mjs';
+import { starterProject, catalogInfo, runPlan, planCsv, planVsLive, parseLedwall, serializeLedwall } from '../src/planner/service.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const useMock = process.argv.includes('--mock') || process.env.LEDWALL_MOCK === '1';
@@ -72,6 +73,27 @@ app.whenReady().then(async () => {
     if (r.canceled || !r.filePath) return { cancelled: true };
     await fs.writeFile(r.filePath, JSON.stringify(d, null, 2)); return { path: r.filePath };
   }));
+
+  // ---- planner: pure functions; files only via user-chosen dialog paths ----
+  ipcMain.handle('plan:new', wrap(() => starterProject()));
+  ipcMain.handle('plan:catalog', wrap(() => catalogInfo()));
+  ipcMain.handle('plan:analyze', wrap((project) => runPlan(project)));
+  ipcMain.handle('plan:open', wrap(async () => {
+    const r = await dialog.showOpenDialog(win, { filters: [{ name: 'LED Wall plan', extensions: ['ledwall', 'json'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return { cancelled: true };
+    const parsed = parseLedwall(await fs.readFile(r.filePaths[0], 'utf8')); return { ...parsed, path: r.filePaths[0] };
+  }));
+  ipcMain.handle('plan:save', wrap(async (project) => {
+    const r = await dialog.showSaveDialog(win, { defaultPath: `${(project.name || 'plan').replace(/[^\w .-]/g, '_')}.ledwall`, filters: [{ name: 'LED Wall plan', extensions: ['ledwall'] }] });
+    if (r.canceled || !r.filePath) return { cancelled: true };
+    await fs.writeFile(r.filePath, serializeLedwall(project)); return { path: r.filePath };
+  }));
+  ipcMain.handle('plan:csv', wrap(async (project, kind) => {
+    const r = await dialog.showSaveDialog(win, { defaultPath: kind === 'power' ? 'power-circuits.csv' : 'data-cables.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    if (r.canceled || !r.filePath) return { cancelled: true };
+    await fs.writeFile(r.filePath, planCsv(project, kind)); return { path: r.filePath };
+  }));
+  ipcMain.handle('plan:compare', wrap(async (project, wallId) => planVsLive(project, wallId, await service.refresh())));
 
   win = new BrowserWindow({ width: 1100, height: 780, title: 'LED Wall Tool',
     webPreferences: { preload: path.join(dir, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });

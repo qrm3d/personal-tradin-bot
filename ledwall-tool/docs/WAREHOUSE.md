@@ -21,6 +21,12 @@ simulated wall (`npm run sim`), so a failure on site points at real hardware dif
 
 Send back: `hwcheck-reports/*.json`, the .pcapng, and "Export diagnostics" from the app. That is enough for me to iterate off site.
 
+## Plan checks to add on site (10 min)
+- In the Plan tab, enter the wall you are looking at (real panel pixel size and wattage from the spec sheet), connect in Control, then press **Compare to live wall**.
+  Any red line is a real difference between plan and what NovaLCT configured. Screenshot it.
+- In NovaLCT, export the screen config (.scr) and the cabinet package (.ncp) for ONE simple layout (e.g. 4x3 cabinets) and save the pixel size used.
+  Those are the sample files needed before any layout export/push can be built.
+
 ## Safety net (what stops a bad day)
 - Writes are OFF by default; enabling needs a typed phrase.
 - Brightness can never be raised above the **ceiling** (default 100%, set it to your current level on a live wall); large increases **ramp** in steps of at most 25 points (configurable) and abort if the wall doesn't follow.
