@@ -15,6 +15,8 @@ Plan a wall (data, power, capacity checks) and control/verify it on the processo
     npm run hwcheck <ip> [-- --allow-writes]   # staged hardware qualification, writes a report file
     npm run dist                     # package installer (CI builds Win/Mac/Linux: Actions > ledwall-tool build)
 
+Platform: Windows is the primary target (installer + portable exe from CI); macOS and Linux builds are produced too but are less exercised. The in-app Hardware check means no Node/terminal is needed on site.
+
 Note: in the build container the Electron binary did not download, so Electron itself has not been launched yet; the UI was verified in Chromium and main.mjs was only syntax-checked.
 
 ## Plan tab (new)

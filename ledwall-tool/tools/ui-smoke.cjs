@@ -8,6 +8,7 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
   const { WriteService } = await import('../src/core/write-service.mjs');
   const { Settings, Presets } = await import('../src/core/stores.mjs');
   const plan = await import('../src/planner/service.mjs');
+  const { runHwCheck } = await import('../src/hwcheck.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lwt-ui-'));
   const driver = new MockDriver({ writable: true }); const svc = new DeviceService(driver);
   const settings = await new Settings(dir).load(); const presets = new Presets(dir);
@@ -24,10 +25,11 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
     __pending: async () => ({ ok: true, data: writes.pending() }), __keep: () => wrap(() => writes.keep()), __sget: () => wrap(async () => { const { brightnessCeiling, maxRaise, keepSeconds } = { ...{ brightnessCeiling: 100, maxRaise: 25, keepSeconds: 20 }, ...settings.get() }; return { brightnessCeiling, maxRaise, keepSeconds }; }), __sset: (v) => wrap(() => settings.set({ brightnessCeiling: +v.brightnessCeiling, maxRaise: +v.maxRaise, keepSeconds: +v.keepSeconds })),
     __pnew: () => wrap(() => plan.starterProject()), __pcat: () => wrap(() => plan.catalogInfo()), __pan: (p) => wrap(() => plan.runPlan(p)),
     __pcmp: (p, id) => wrap(async () => plan.planVsLive(p, id, await svc.refresh())), __pnop: async () => ({ ok: true, data: { cancelled: true } }),
+    __hc: (ip, w, ph) => wrap(async () => { if (w && ph !== 'I AM ON SITE') throw new Error('Type I AM ON SITE exactly to include write tests.'); const logs = []; const rep = await runHwCheck({ driver: new MockDriver({ writable: true }), address: ip, allowWrites: w, dir, log: (l) => logs.push(l), sleep: async () => {} }); return { report: rep, logs }; }),
     __presets: () => wrap(() => presets.list()), __pSave: (n, c) => wrap(() => presets.save(n, c)), __pRm: (n) => wrap(() => presets.remove(n)),
   };
   for (const [k, f] of Object.entries(exp)) await p.exposeFunction(k, f);
-  await p.addInitScript(() => { window.api = { info: __info, discover: __discover, open: __open, refresh: __refresh, close: async () => ({ ok: true }), plan: __plan, apply: __apply, backups: __backups, revert: __revert, setExperimental: __setExp, presets: __presets, presetSave: __pSave, presetRemove: __pRm, 'plan:new': __pnew, 'plan:catalog': __pcat, 'plan:analyze': __pan, 'plan:compare': __pcmp, 'plan:open': __pnop, 'plan:save': __pnop, 'plan:csv': __pnop, pending: __pending, keep: __keep, safetyGet: __sget, safetySet: __sset, diagnostics: async () => ({ ok: true, data: { cancelled: true } }) }; });
+  await p.addInitScript(() => { window.api = { info: __info, discover: __discover, open: __open, refresh: __refresh, close: async () => ({ ok: true }), plan: __plan, apply: __apply, backups: __backups, revert: __revert, setExperimental: __setExp, presets: __presets, presetSave: __pSave, presetRemove: __pRm, hwcheck: __hc, hwcheckSave: __pnop, 'plan:new': __pnew, 'plan:catalog': __pcat, 'plan:analyze': __pan, 'plan:compare': __pcmp, 'plan:open': __pnop, 'plan:save': __pnop, 'plan:csv': __pnop, pending: __pending, keep: __keep, safetyGet: __sget, safetySet: __sset, diagnostics: async () => ({ ok: true, data: { cancelled: true } }) }; });
   await p.goto('file://' + path.resolve(__dirname, '../app/index.html'));
   const checks = {};
   await p.click('#scan'); await p.waitForSelector('#found button'); await p.click('#found button'); await p.waitForSelector('#controls:not([hidden])');
@@ -49,6 +51,13 @@ const path = require('node:path'); const os = require('node:os'); const fs = req
   await p.click('#revert'); await p.waitForFunction(() => /Restored/.test(document.getElementById('msg').textContent));
   checks.reverted = driver.state.brightness === 72.16;
   await p.screenshot({ path: path.resolve(__dirname, '../docs/ui-mock.png'), fullPage: true });
+  // ---- in-app hardware check ----
+  await p.fill('#hcIp', 'mock://x'); await p.click('#hcRun'); await p.waitForSelector('#hcOut .iss');
+  checks.hcReadOnly = /write tests/.test(await p.textContent('#hcOut')) && !/FAIL/.test(await p.textContent('#hcOut')) && driver.state.brightness !== undefined;
+  await p.check('#hcW'); await p.click('#hcRun'); await p.waitForFunction(() => /type i am on site/i.test(document.getElementById('msg').textContent));
+  checks.hcPhraseRequired = true;
+  await p.fill('#hcPhrase', 'I AM ON SITE'); await p.click('#hcRun'); await p.waitForFunction(() => /2b byte-exact/.test(document.getElementById('hcOut').textContent));
+  checks.hcWrites = /Baseline restored: yes/.test(await p.textContent('#hcOut')) && !/FAIL/.test(await p.textContent('#hcOut'));
   // ---- Plan tab ----
   await p.click('#tab-plan'); await p.waitForSelector('#results .iss');
   checks.planStartsWithErrors = /Panel pixel size is missing/.test(await p.textContent('#results'));

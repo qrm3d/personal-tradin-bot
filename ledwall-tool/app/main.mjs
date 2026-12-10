@@ -7,6 +7,7 @@ import { MockDriver } from '../src/core/mock-driver.mjs';
 import { NovaStarWriteDriver } from '../src/core/novastar-write-driver.mjs';
 import { WriteService } from '../src/core/write-service.mjs';
 import { Settings, Presets, buildDiagnostics } from '../src/core/stores.mjs';
+import { runHwCheck } from '../src/hwcheck.mjs';
 import { starterProject, catalogInfo, runPlan, planCsv, planVsLive, parseLedwall, serializeLedwall } from '../src/planner/service.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -72,6 +73,26 @@ app.whenReady().then(async () => {
     const r = await dialog.showSaveDialog(win, { defaultPath: 'ledwall-diagnostics.json' });
     if (r.canceled || !r.filePath) return { cancelled: true };
     await fs.writeFile(r.filePath, JSON.stringify(d, null, 2)); return { path: r.filePath };
+  }));
+
+  // ---- in-app hardware check (no Node/npm needed on the warehouse laptop) ----
+  let lastReport = null;
+  ipcMain.handle('hwcheck', wrap(async (address, allowWrites, phrase) => {
+    address = String(address || '').trim(); if (!address) throw new Error('Enter the processor IP address first.');
+    if (allowWrites) {
+      if (phrase !== 'I AM ON SITE') throw new Error('Type I AM ON SITE exactly to include write tests.');
+      if (!(await confirm('Run write tests on the wall?', 'Brightness is lowered by 3 points for a moment and restored exactly. Brightness is never raised. Watch the wall.'))) return { cancelled: true };
+    }
+    await service.close().catch(() => {});      // the check opens its own session; avoid two sessions to one device
+    const logs = []; const hdriver = useMock ? new MockDriver({ writable: true }) : new NovaStarWriteDriver();
+    lastReport = await runHwCheck({ driver: hdriver, address, allowWrites, dir: path.join(app.getPath('userData'), 'hwcheck'), log: (l) => logs.push(l) });
+    lastSnapshot = null; return { report: lastReport, logs };
+  }));
+  ipcMain.handle('hwcheckSave', wrap(async () => {
+    if (!lastReport) throw new Error('Run the check first.');
+    const r = await dialog.showSaveDialog(win, { defaultPath: 'hwcheck-report.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return { cancelled: true };
+    await fs.writeFile(r.filePath, JSON.stringify(lastReport, null, 2)); return { path: r.filePath };
   }));
 
   // ---- planner: pure functions; files only via user-chosen dialog paths ----

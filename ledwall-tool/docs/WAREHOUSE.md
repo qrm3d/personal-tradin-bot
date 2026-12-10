@@ -3,26 +3,31 @@
 Goal: spend the visit confirming the connection and iterating, not debugging basics. Everything below was rehearsed against the
 simulated wall (`npm run sim`), so a failure on site points at real hardware differences, which is the information we want.
 
-## Before you leave (10 min, on any laptop with internet)
-1. `git pull`, `cd ledwall-tool && npm i`, `npm test` (29 tests should pass).
-2. Get the installer: GitHub > Actions > "ledwall-tool build" > Run workflow, download the artifact for your OS (unsigned: Windows SmartScreen / macOS Gatekeeper will warn; choose "Run anyway" / right-click Open).
-3. Rehearse offline: `npm run sim` in one terminal, `npm run start` in another, Connect to `127.0.0.1:5200`. Try Preview, enable writes, Apply, let the keep timer auto-revert once.
-4. Put the VX Pro protocol PDF in `docs/` if you have it.
+## Before you leave (10 min, Windows laptop, no Node or terminal needed)
+1. Get the installer: GitHub > Actions > "ledwall-tool build" > latest green run > download `ledwall-tool-windows-latest` (a zip). Inside are two files:
+   the **installer** (`LED Wall Tool Setup x.y.z.exe`) and a **portable** `.exe` that needs no install (use this on a locked-down laptop).
+2. First launch: Windows SmartScreen says "Windows protected your PC" because the build is unsigned. Click **More info > Run anyway**.
+   If Windows Defender Firewall asks, allow on **Private networks** (needed for the network scan).
+3. Rehearse offline with fake data: open PowerShell, run `$env:LEDWALL_MOCK=1; & "C:\Path\To\LED Wall Tool.exe"` (or the portable exe). The title bar badge says MOCK DATA.
+   Try the Plan tab, then Control: enable writes, Apply a change, let the 20 s keep timer auto-revert once, run the Hardware check.
+4. Install **Wireshark** (its installer includes Npcap, which Windows needs for capturing). Put the VX Pro protocol PDF in `docs/` if you have it.
+Developers only (needs Node 22 + git): `git pull`, `cd ledwall-tool`, `npm i`, `npm test` (49 tests), `npm run sim` for a simulated wall on 127.0.0.1:5200.
 
-## On site, in this order (stop at the first FAIL and send me the report)
-| Step | Command | Writes? | Expect |
+## On site, in this order (stop at the first FAIL and send me what you have)
+| Step | What to do | Writes? | Expect |
 |---|---|---|---|
-| 0 | Laptop on the same subnet as the processor (Ethernet, same switch). Note the processor IP. | no | ping works |
-| 1 | Run **NovaLCT's usual connection** once, with Wireshark capturing (docs/CAPTURE.md). Don't change anything. | no | a .pcapng |
-| 2 | `npm run hwcheck <ip>` | only the library's enumeration broadcast | Stage 1 all PASS (WARN for screen layout is OK on a fresh unit) |
-| 3 | `npm run hwcheck <ip> -- --allow-writes`, type `I AM ON SITE` | brightness -3 points then exact restore, gamma no-op | 2a/2b/2c PASS, "baseline restored: OK". Watch the wall: you should see a barely visible dim and return. |
-| 4 | Launch the app, Connect, look at Status | no | numbers match NovaLCT |
-| 5 | In the app: enable writes, change brightness a little, **do not press Keep**, watch it auto-revert | yes (tiny) | reverts in 20 s |
+| 0 | Laptop on the same subnet as the processor (Ethernet, same switch). Note the processor IP. | no | `ping <ip>` works in PowerShell |
+| 1 | Start Wireshark capturing on the Ethernet adapter, then open **NovaLCT** and connect as usual. Don't change anything. Stop and save a .pcapng (docs/CAPTURE.md). | no | a .pcapng |
+| 2 | Close NovaLCT. Open LED Wall Tool > Control > **Hardware check**, type the IP, press **Run read-only check**. | only the library's enumeration broadcast | all PASS (a WARN for screen layout is fine on a fresh unit). Press **Save report**. |
+| 3 | Same box: tick **write tests**, type `I AM ON SITE`, run, confirm the dialog. Watch the wall. | brightness -3 points then exact restore, gamma no-op | 2a/2b/2c PASS, "Baseline restored: yes". You should see a barely visible dim and return. |
+| 4 | Connect in Control, compare Status with NovaLCT's numbers. | no | match |
+| 5 | Enable writes, change brightness a little, **do not press Keep**, watch it auto-revert. | yes (tiny) | reverts in 20 s |
 
-Send back: `hwcheck-reports/*.json`, the .pcapng, and "Export diagnostics" from the app. That is enough for me to iterate off site.
+Close NovaLCT before steps 2 to 5 (two programs talking to one processor can confuse it).
+Send back: the hwcheck report (.json), the .pcapng, and "Export diagnostics" from the app.
 
 ## Plan checks to add on site (10 min)
-- In the Plan tab, enter the wall you are looking at (real panel pixel size and wattage from the spec sheet), connect in Control, then press **Compare to live wall**.
+- In the Plan tab (Windows or Mac), enter the wall you are looking at (real panel pixel size and wattage from the spec sheet), connect in Control, then press **Compare to live wall**.
   Any red line is a real difference between plan and what NovaLCT configured. Screenshot it.
 - In NovaLCT, export the screen config (.scr) and the cabinet package (.ncp) for ONE simple layout (e.g. 4x3 cabinets) and save the pixel size used.
   Those are the sample files needed before any layout export/push can be built.

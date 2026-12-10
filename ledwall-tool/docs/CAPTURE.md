@@ -12,4 +12,4 @@ This only listens. It changes nothing on the processor.
    c. Optional, only if the wall can tolerate it: change brightness by 1 step and back.
 5. Stop and save as `vxpro-readonly.pcapng`. Share with Wireshark's "Decode As > novastar" applied on the ports you see.
 6. Before sharing, check the capture for anything private (device names, IPs, passwords).
-7. Quick port check without Wireshark: `ss -tn | grep <processor-ip>` on the PC while NovaLCT is connected.
+7. Quick port check without Wireshark: `netstat -ano | findstr <processor-ip>` (Windows) on the PC while NovaLCT is connected; the local/remote port shown is what we need.

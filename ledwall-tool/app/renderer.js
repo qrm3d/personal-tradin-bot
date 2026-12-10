@@ -105,3 +105,15 @@ $('sSave').onclick = async () => { const v = await call(window.api.safetySet({ b
 loadSafety();
 const render2 = render;
 render = function (s) { render2(s); if (s.configError) { msg(`Connected, but this device has no valid screen layout (${s.configError}). Controls need a configured screen.`, true); } };
+
+// ---- in-app hardware check ----
+$('hcRun').onclick = async () => {
+  const out = $('hcOut'); out.replaceChildren(); $('hcSave').hidden = true; msg('Running hardware check…');
+  const r = await call(window.api.hwcheck($('hcIp').value || $('manual').value, $('hcW').checked, $('hcPhrase').value));
+  if (!r) return; if (r.cancelled) { msg('Cancelled. Nothing was written.'); return; }
+  for (const c of r.report.checks) { const d = document.createElement('div'); d.className = 'iss ' + ({ PASS: 'ok', FAIL: 'error', WARN: 'warning', SKIP: 'info' }[c.status]); d.textContent = `${c.status}  ${c.name}${c.detail ? ': ' + c.detail : ''}`; out.append(d); }
+  const s = r.report.summary; const f = document.createElement('p'); f.className = s.fail ? 'err' : 'note';
+  f.textContent = `${s.pass} passed, ${s.fail} failed, ${s.warn} warnings, ${s.skip} skipped.` + (r.report.restored === null ? '' : ` Baseline restored: ${r.report.restored ? 'yes' : 'NO - check the wall'}.`); out.append(f);
+  $('hcSave').hidden = false; msg(s.fail ? 'Hardware check finished with failures.' : 'Hardware check finished.', !!s.fail);
+};
+$('hcSave').onclick = async () => { const r = await call(window.api.hwcheckSave()); if (r && r.path) msg('Saved ' + r.path); };
