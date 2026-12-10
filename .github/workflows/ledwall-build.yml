@@ -1,0 +1,40 @@
+name: ledwall-tool build
+# Builds installable desktop apps. Manual run (Actions tab > Run workflow) or push a tag like ledwall-v0.1.0.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ledwall-v*']
+  pull_request:
+    paths: ['ledwall-tool/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: ledwall-tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ledwall-tool/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # unsigned build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledwall-tool-${{ matrix.os }}
+          path: |
+            ledwall-tool/dist/*.exe
+            ledwall-tool/dist/*.dmg
+            ledwall-tool/dist/*.AppImage
+          if-no-files-found: error
